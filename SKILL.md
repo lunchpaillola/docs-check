@@ -30,11 +30,11 @@ Run this **inside** a dedicated disposable Linux VM with host sharing off, no cr
     --network=none --user 10001:10001 --cap-drop=ALL \
     --security-opt=no-new-privileges --read-only \
     --memory=512m --memory-swap=512m --cpus=1 --pids-limit=128 \
-    --tmpfs /work:rw,size=128m,uid=10001,gid=10001,mode=0700 \
+    --tmpfs /work:rw,exec,size=128m,uid=10001,gid=10001,mode=0700 \
     --tmpfs /tmp:rw,size=64m --workdir /work --env HOME=/work \
     --entrypoint /bin/sh "$DOCS_CHECK_IMAGE" \
     -c 'printf "%s\n" "Hello from the offline sandbox"'
 )
 ```
 
-This uses GNU `timeout`. Replace the `printf` with reviewed commands and use the documented shell. If they need source files, add `-i` to `docker run` and run `tar -x -C /work` before the documented commands, piping a reviewed archive containing only the needed files to standard input. Treat extraction as runner setup. For separate shell sessions, keep one restricted container alive under a wall-clock deadline and use timed `docker exec` calls so files persist. A new shell won't inherit exports from the last one. Remove the container on a hang; timing out the CLI alone does not stop it. After collecting redacted evidence, remove this run's containers and scratch files. Destroy the VM only if you provisioned it for this run.
+This uses GNU `timeout`. The `/work` scratch mount is executable inside the sandbox so tools installed there (such as a Python venv's CLI) can run. Replace the `printf` with reviewed commands and use the documented shell. If they need source files, add `-i` to `docker run` and run `tar -x -C /work` before the documented commands, piping a reviewed archive containing only the needed files to standard input. Treat extraction as runner setup. For separate shell sessions, keep one restricted container alive under a wall-clock deadline and use timed `docker exec` calls so files persist. A new shell won't inherit exports from the last one. Remove the container on a hang; timing out the CLI alone does not stop it. After collecting redacted evidence, remove this run's containers and scratch files. Destroy the VM only if you provisioned it for this run.
